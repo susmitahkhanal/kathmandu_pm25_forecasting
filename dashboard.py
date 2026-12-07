@@ -68,7 +68,7 @@ def show_alert(level):
 
 
 def forecast_page():
-    st.subheader(f"{station}, {anchor:%A %d %B %Y, %H:00}")
+    st.subheader(f"{station}, {anchor:%A %d %B %Y, %H:00}", anchor=False)
 
     show_alert(int(now.clf_class.max()))
 
@@ -125,7 +125,7 @@ anchor = picked.iloc[-1] if len(picked) else times.iloc[0]
 col = MODELS[model]
 now = preds[(preds.station == station) & (preds.anchor == anchor)].set_index("horizon")
 
-tab1, tab2 = st.tabs(["Forecast", "Forecast Accuracy"])
+tab1, tab2 = st.tabs(["Forecast", "Accuracy"])
 with tab1:
     forecast_page()
 with tab2:
