@@ -1,9 +1,11 @@
 # Data
 AQI_DATA_024_025/
-processed/
+processed/*
 *.csv
 *.pkl
 *.h5
+!processed/dashboard_preds.csv
+!processed/raw_hourly_combined.csv
 
 # Python
 __pycache__/
