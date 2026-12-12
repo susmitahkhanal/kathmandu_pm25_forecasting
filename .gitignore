@@ -7,6 +7,9 @@ processed/*
 !processed/dashboard_preds.csv
 !processed/raw_hourly_combined.csv
 
+# Personal notes
+notes.md
+
 # Python
 __pycache__/
 *.pyc

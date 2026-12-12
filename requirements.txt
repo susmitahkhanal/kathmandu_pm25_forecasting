@@ -8,4 +8,7 @@ optuna==5.0.0
 matplotlib==3.10.8
 seaborn==0.13.2
 streamlit==1.56.0
-altair==6.1.0
+# to run the notebooks
+notebook==7.5.2
+ipykernel==7.1.0
+nbconvert==7.16.6

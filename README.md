@@ -8,17 +8,24 @@ Data is hourly PM2.5 from the Department of Environment, 2024 to 2025. The data 
 
 - `index.ipynb` - data checks, EDA, train/val/test split, features, LSTM classification and regression, Optuna tuning
 - `gnn_lstm.ipynb` - GNN-LSTM, LSTM vs GNN-LSTM over 3 seeds, graph removed ablation
-- `results_summary.ipynb` - final tables, RMSE, significance tests, persistence baseline
+- `results_summary.ipynb` - final tables, RMSE, R², significance tests, persistence baseline, thesis figures
+- `common.py` - code used by more than one notebook: stations, horizons, paths, seeds, the per-station LSTM models (`ClfHead`, `RegHead`), the training loop with early stopping, and regression metrics
+- `plot_style.py` - colours used in all figures
 - `dashboard.py` - Streamlit dashboard
 
 ## How to run
 
 1. Put the station CSV files in `AQI_DATA_024_025/024/` and `AQI_DATA_024_025/025/`
 2. `pip install -r requirements.txt`
-3. Run `index.ipynb`, then `gnn_lstm.ipynb`, then `results_summary.ipynb`
+3. Run `index.ipynb`, then `gnn_lstm.ipynb`, then `results_summary.ipynb`, each from top to bottom in a fresh kernel. The notebooks pass results to each other only through files in `processed/`. From a terminal in the project folder:
+   ```
+   jupyter nbconvert --to notebook --execute --inplace index.ipynb
+   jupyter nbconvert --to notebook --execute --inplace gnn_lstm.ipynb
+   jupyter nbconvert --to notebook --execute --inplace results_summary.ipynb
+   ```
 4. `streamlit run dashboard.py`
 
-All outputs go to `processed/`.
+All outputs go to `processed/`, and figures to `processed/figures/`.
 
 The models were trained once and saved. With `RETRAIN = False` (in the config cell) the notebooks load the saved models instead of training again. Set `RETRAIN = True` to train everything from the start. This takes around 6 to 8 hours on CPU.
 
