@@ -7,6 +7,7 @@ import streamlit as st
 DATA = "processed"
 HORIZONS = [24, 48, 72]
 MODELS = {"LSTM": "lstm_pm25", "GNN-LSTM": "gnn_pm25"}
+WHEN = {24: "Tomorrow", 48: "In 2 days", 72: "In 3 days"}
 LEVELS = {1: "Good", 2: "Unhealthy for sensitive groups", 3: "Unhealthy", 4: "Very unhealthy"}
 ADVICE = {
     1: "No restrictions on outdoor activity.",
@@ -25,7 +26,7 @@ def load():
 
 
 def show_alert(level):
-    text = f"Highest risk level in the next 72 h: **{LEVELS[level]}**. {ADVICE[level]}"
+    text = f"Worst air in the next 3 days: **{LEVELS[level]}**. {ADVICE[level]}"
     {1: st.success, 2: st.info, 3: st.warning, 4: st.error}[level](text)
 
 
@@ -37,10 +38,10 @@ def forecast_page():
     cols = st.columns(3)
     for c, hz in zip(cols, HORIZONS):
         r = now.loc[hz]
-        c.metric(f"+{hz} h ({anchor + pd.Timedelta(hours=hz):%a %d %b, %H:00})", f"{r[col]:.0f} µg/m³")
+        c.metric(f"{WHEN[hz]} ({anchor + pd.Timedelta(hours=hz):%a %d %b})", f"{r[col]:.0f} µg/m³")
         c.write(LEVELS[int(r.clf_class)])
 
-    st.write("Measured PM2.5 over the last 48 h and the forecasts")
+    st.write("Last 2 days and next 3 days")
     h = hourly[hourly.station == station].set_index("timestamp")["PM2.5"]
     past = h.loc[anchor - pd.Timedelta(hours=48):anchor].rename("Measured")
     fc = pd.Series([now.loc[hz, col] for hz in HORIZONS],
@@ -48,32 +49,31 @@ def forecast_page():
     st.line_chart(pd.concat([past, fc], axis=1), x_label="", y_label="PM2.5 (µg/m³)")
 
     snap = preds[(preds.anchor == anchor) & (preds.horizon == 24)].set_index("station")
-    st.write("+24 h forecast at all stations")
+    st.write("Tomorrow at all stations")
     table = pd.DataFrame({"Station": snap.index, "PM2.5 (µg/m³)": snap[col].round().astype(int),
-                          "Risk level": snap.clf_class.map(LEVELS)})
+                          "Air quality": snap.clf_class.map(LEVELS)})
     st.dataframe(table.sort_values("PM2.5 (µg/m³)", ascending=False), hide_index=True)
 
 
 def accuracy_page():
-    st.write("Forecasts against measured values over the test period, which was not used for training.")
-    hz = st.radio("Horizon", HORIZONS, format_func=lambda h: f"+{h} h", horizontal=True)
+    st.write("Forecasts compared with measured values on test data, which the models did not see during training.")
+    hz = st.radio("Forecast for", HORIZONS, format_func=WHEN.get, horizontal=True)
     t = preds[(preds.station == station) & (preds.horizon == hz)].sort_values("anchor")
     haz = t[t.actual_class == 4]
 
     c1, c2, c3 = st.columns(3)
-    c1.metric("MAE", f"{(t[col] - t.actual_pm25).abs().mean():.1f} µg/m³")
-    c2.metric("Risk level accuracy", f"{(t.clf_class == t.actual_class).mean():.0%}")
-    c3.metric("Very unhealthy hours detected", f"{(haz.clf_class == 4).mean():.0%}" if len(haz) else "–")
+    c1.metric("Average error", f"{(t[col] - t.actual_pm25).abs().mean():.1f} µg/m³")
+    c2.metric("Air quality level correct", f"{(t.clf_class == t.actual_class).mean():.0%}")
+    c3.metric("Very unhealthy times caught", f"{(haz.clf_class == 4).mean():.0%}" if len(haz) else "–")
 
     st.line_chart(t.set_index("anchor")[["actual_pm25", col]].rename(
         columns={"actual_pm25": "Measured", col: "Forecast"}), x_label="", y_label="PM2.5 (µg/m³)")
 
 
-st.set_page_config(page_title="Kathmandu PM2.5 forecast", layout="wide")
-st.title("Kathmandu Valley PM2.5 forecast")
-st.caption("Hourly PM2.5 at +24, +48 and +72 h and the EPA health-risk level for four DoEnv stations, "
-           "test period only. PM2.5 forecasts come from the selected model; the risk level comes from "
-           "the per-station LSTM classifier. All models are the seed-42 runs.")
+st.set_page_config(page_title="Kathmandu Air Quality", layout="wide")
+st.title("Kathmandu Air Quality Forecast")
+st.caption("PM2.5 forecasts for the next 3 days and the air quality level at four stations in Kathmandu Valley. "
+           "Shows past test data, not live forecasts.")
 preds, hourly = load()
 stations = sorted(preds.station.unique())
 
@@ -82,8 +82,8 @@ with st.sidebar:
     times = preds[(preds.station == station) & (preds.horizon == 24)].anchor.sort_values()
     day = st.date_input("Date", times.iloc[-1].date(), min_value=times.iloc[0].date(),
                         max_value=times.iloc[-1].date())
-    hour = st.slider("Hour", 0, 23, 8, format="%d:00")
-    model = st.radio("PM2.5 model", list(MODELS))
+    hour = st.slider("Time of day", 0, 23, 8, format="%d:00")
+    model = st.radio("Forecast model", list(MODELS))
 
 picked = times[times <= pd.Timestamp(day) + pd.Timedelta(hours=hour)]
 anchor = picked.iloc[-1] if len(picked) else times.iloc[0]
