@@ -40,6 +40,8 @@ def forecast_page():
         r = now.loc[hz]
         c.metric(f"{WHEN[hz]} ({anchor + pd.Timedelta(hours=hz):%a %d %b})", f"{r[col]:.0f} µg/m³")
         c.write(LEVELS[int(r.clf_class)])
+    st.caption("PM2.5 is the forecast for that hour. The air quality level is for the 24-hour average, "
+               "so it can differ from the hourly value.")
 
     st.write("Last 2 days and next 3 days")
     h = hourly[hourly.station == station].set_index("timestamp")["PM2.5"]
@@ -52,7 +54,8 @@ def forecast_page():
     st.write("Tomorrow at all stations")
     table = pd.DataFrame({"Station": snap.index, "PM2.5 (µg/m³)": snap[col].round().astype(int),
                           "Air quality": snap.clf_class.map(LEVELS)})
-    st.dataframe(table.sort_values("PM2.5 (µg/m³)", ascending=False), hide_index=True)
+    st.dataframe(table.sort_values("PM2.5 (µg/m³)", ascending=False), hide_index=True,
+                 column_config={"PM2.5 (µg/m³)": st.column_config.NumberColumn(alignment="left")})
 
 
 def accuracy_page():
@@ -66,12 +69,18 @@ def accuracy_page():
     c2.metric("Air quality level correct", f"{(t.clf_class == t.actual_class).mean():.0%}")
     c3.metric("Very unhealthy times caught", f"{(haz.clf_class == 4).mean():.0%}" if len(haz) else "–")
 
-    st.line_chart(t.set_index("anchor")[["actual_pm25", col]].rename(
-        columns={"actual_pm25": "Measured", col: "Forecast"}), x_label="", y_label="PM2.5 (µg/m³)")
+    # the test set is several separate blocks; plot the one holding the chosen date, with gaps left empty
+    t = t.assign(block=(t.anchor.diff() > pd.Timedelta(hours=1)).cumsum())
+    before = t[t.anchor <= anchor]
+    b = t[t.block == (before.block.iloc[-1] if len(before) else 0)]
+    target_time = b.anchor + pd.Timedelta(hours=hz)
+    st.write(f"Test period {target_time.iloc[0]:%d %b} to {target_time.iloc[-1]:%d %b %Y}")
+    chart = b.set_index(target_time)[["actual_pm25", col]].rename(columns={"actual_pm25": "Measured", col: "Forecast"})
+    st.line_chart(chart.asfreq("h"), x_label="", y_label="PM2.5 (µg/m³)")
 
 
 st.set_page_config(page_title="Kathmandu Air Quality", layout="wide")
-st.title("Kathmandu Air Quality Forecast")
+st.title("Kathmandu Air Quality Forecast", anchor=False)
 st.caption("PM2.5 forecasts for the next 3 days and the air quality level at four stations in Kathmandu Valley. "
            "Shows past test data, not live forecasts.")
 preds, hourly = load()
