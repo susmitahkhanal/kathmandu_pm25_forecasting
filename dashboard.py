@@ -41,7 +41,8 @@ def forecast_page():
         c.metric(f"{WHEN[hz]} ({anchor + pd.Timedelta(hours=hz):%a %d %b})", f"{r[col]:.0f} µg/m³")
         c.write(LEVELS[int(r.clf_class)])
     st.caption("PM2.5 is the forecast for that hour. The air quality level is for the 24-hour average, "
-               "so it can differ from the hourly value.")
+               "so it can differ from the hourly value. The air quality level always comes from the LSTM model, "
+               "whichever forecast model is chosen.")
 
     st.write("Last 2 days and next 3 days")
     h = hourly[hourly.station == station].set_index("timestamp")["PM2.5"]
@@ -59,7 +60,8 @@ def forecast_page():
 
 
 def accuracy_page():
-    st.write("Forecasts compared with measured values on test data, which the models did not see during training.")
+    st.write("Forecasts compared with measured values on test data, which the models did not see during training. "
+             "The air quality level results are from the LSTM model for both choices.")
     hz = st.radio("Forecast for", HORIZONS, format_func=WHEN.get, horizontal=True)
     t = preds[(preds.station == station) & (preds.horizon == hz)].sort_values("anchor")
     haz = t[t.actual_class == 4]
