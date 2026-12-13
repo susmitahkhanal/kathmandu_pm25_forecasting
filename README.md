@@ -38,7 +38,7 @@ The models were trained once and saved. With `RETRAIN = False` (in the config ce
 
 | Model | MAE (µg/m³) | Macro-F1 |
 |---|---:|---:|
-| LSTM (per station) | 14.21 | 0.648 |
+| LSTM (per station) | 14.21 | 0.647 |
 | GNN-LSTM | 14.77 | 0.664 |
 | Shared model without graph | 13.84 | 0.653 |
 | Persistence (no model) | 14.45 | 0.688 |
