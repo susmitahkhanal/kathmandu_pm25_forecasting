@@ -12,6 +12,9 @@ MODEL_NAME = {"persistence": "Persistence baseline", "lstm": "LSTM",
 STATION_COLOR = {"Bhaktapur": "#1f4e79", "Khumaltar": "#6a3d9a",
                  "Ratnapark": "#8c564b", "Shankhapark": "#4d4d4d"}
 
+# data sets in the split timeline (no green/yellow/orange/red, those are the risk classes)
+SPLIT_COLOR = {"train": "#3b6ea5", "val": "#17becf", "test": "#000000"}
+
 # light to dark blue for longer horizons
 HORIZON_COLOR = {"24": "#9ecae1", "48": "#4292c6", "72": "#08519c"}
 
