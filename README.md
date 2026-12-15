@@ -4,6 +4,8 @@ MSc thesis code. Forecasts PM2.5 at +24, +48 and +72 hours and the health-risk c
 
 Data is hourly PM2.5 from the Department of Environment, 2024 to 2025. The data is not in this repo.
 
+Live dashboard: https://kathmandu-pm25-forecasting.streamlit.app/
+
 ## Files
 
 - `index.ipynb` - data checks, EDA, train/val/test split, features, LSTM classification and regression, Optuna tuning
