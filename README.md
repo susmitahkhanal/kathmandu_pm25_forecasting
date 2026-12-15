@@ -16,7 +16,7 @@ Data is hourly PM2.5 from the Department of Environment, 2024 to 2025. The data 
 ## How to run
 
 1. Put the station CSV files in `AQI_DATA_024_025/024/` and `AQI_DATA_024_025/025/`
-2. `pip install -r requirements.txt`
+2. `pip install -r requirements-dev.txt` (`requirements.txt` has only what the dashboard needs)
 3. Run `index.ipynb`, then `gnn_lstm.ipynb`, then `results_summary.ipynb`, each from top to bottom in a fresh kernel. The notebooks pass results to each other only through files in `processed/`. From a terminal in the project folder:
    ```
    jupyter nbconvert --to notebook --execute --inplace index.ipynb
