@@ -25,6 +25,18 @@ def load():
     return preds, hourly
 
 
+def epa_level(pm):
+    # same bands as the classification target (truncate to 0.1 first so 35.45 is not between bands)
+    pm = int(pm * 10) / 10
+    return 1 if pm <= 35.4 else 2 if pm <= 55.4 else 3 if pm <= 125.4 else 4
+
+
+def test_periods(times):
+    # the test set is a few separate blocks of days, e.g. "15 Feb to 28 Feb"
+    blocks = (times.diff() > pd.Timedelta(days=1)).cumsum()
+    return [f"{b.iloc[0]:%d %b} to {b.iloc[-1]:%d %b %Y}" for _, b in times.groupby(blocks)]
+
+
 def show_alert(level):
     text = f"Worst air in the next 3 days: **{LEVELS[level]}**. {ADVICE[level]}"
     {1: st.success, 2: st.info, 3: st.warning, 4: st.error}[level](text)
@@ -59,6 +71,25 @@ def forecast_page():
                  column_config={"PM2.5 (µg/m³)": st.column_config.NumberColumn(alignment="left")})
 
 
+def measured_page():
+    st.subheader(f"{station}, {chosen:%d %B %Y, %H:00}", anchor=False)
+    st.info("No forecast for this time. Forecasts are shown only on test days, which the models did not see "
+            "during training (see the list on the left). Below is the measured PM2.5.")
+
+    h = hourly[hourly.station == station].set_index("timestamp")["PM2.5"]
+    day_values = h.loc[pd.Timestamp(day):pd.Timestamp(day) + pd.Timedelta(hours=23)]
+    if day_values.notna().any():
+        level = epa_level(day_values.mean())
+        st.metric(f"Average PM2.5 on {chosen:%d %b %Y}", f"{day_values.mean():.0f} µg/m³")
+        st.write(f"Air quality that day: **{LEVELS[level]}**")
+    else:
+        st.write("No measurements for this station on this day.")
+
+    st.write("Measured PM2.5, 2 days before and 3 days after")
+    around = h.loc[chosen - pd.Timedelta(hours=48):chosen + pd.Timedelta(hours=72)].rename("Measured")
+    st.line_chart(around, x_label="", y_label="PM2.5 (µg/m³)")
+
+
 def accuracy_page():
     st.write("Forecasts compared with measured values on test data, which the models did not see during training. "
              "The air quality level results are from the LSTM model for both choices.")
@@ -73,7 +104,7 @@ def accuracy_page():
 
     # the test set is several separate blocks; plot the one holding the chosen date, with gaps left empty
     t = t.assign(block=(t.anchor.diff() > pd.Timedelta(hours=1)).cumsum())
-    before = t[t.anchor <= anchor]
+    before = t[t.anchor <= chosen]
     b = t[t.block == (before.block.iloc[-1] if len(before) else 0)]
     target_time = b.anchor + pd.Timedelta(hours=hz)
     st.write(f"Test period {target_time.iloc[0]:%d %b} to {target_time.iloc[-1]:%d %b %Y}")
@@ -83,26 +114,31 @@ def accuracy_page():
 
 st.set_page_config(page_title="Kathmandu Air Quality", layout="wide")
 st.title("Kathmandu Air Quality Forecast", anchor=False)
-st.caption("PM2.5 forecasts for the next 3 days and the air quality level at four stations in Kathmandu Valley. "
-           "Shows past test data, not live forecasts.")
+st.caption("Measured PM2.5 for 2024 and 2025 at four stations in Kathmandu Valley, with 3-day forecasts "
+           "and the air quality level on test days. Shows past data, not live forecasts.")
 preds, hourly = load()
 stations = sorted(preds.station.unique())
 
 with st.sidebar:
     station = st.selectbox("Station", stations)
     times = preds[(preds.station == station) & (preds.horizon == 24)].anchor.sort_values()
-    day = st.date_input("Date", times.iloc[-1].date(), min_value=times.iloc[0].date(),
-                        max_value=times.iloc[-1].date())
+    day = st.date_input("Date", times.iloc[-1].date(), min_value=hourly.timestamp.min().date(),
+                        max_value=hourly.timestamp.max().date())
     hour = st.slider("Time of day", 0, 23, 8, format="%d:00")
     model = st.radio("Forecast model", list(MODELS))
+    st.caption("Forecasts are available on these test days:\n\n"
+               + "\n".join(f"- {p}" for p in test_periods(times)))
 
-picked = times[times <= pd.Timestamp(day) + pd.Timedelta(hours=hour)]
-anchor = picked.iloc[-1] if len(picked) else times.iloc[0]
+chosen = pd.Timestamp(day) + pd.Timedelta(hours=hour)
+anchor = chosen
 col = MODELS[model]
-now = preds[(preds.station == station) & (preds.anchor == anchor)].set_index("horizon")
+now = preds[(preds.station == station) & (preds.anchor == chosen)].set_index("horizon")
 
 tab1, tab2 = st.tabs(["Forecast", "Accuracy"])
 with tab1:
-    forecast_page()
+    if len(now):
+        forecast_page()
+    else:
+        measured_page()
 with tab2:
     accuracy_page()
