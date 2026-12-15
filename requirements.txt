@@ -1,3 +1,4 @@
 # dashboard only (Streamlit Cloud). Full setup: requirements-dev.txt
+numpy==2.4.0
 pandas==2.3.3
 streamlit==1.56.0
